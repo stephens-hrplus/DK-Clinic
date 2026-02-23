@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test OpenAI Connection</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .status {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        pre {
+            background: #f4f4f4;
+            padding: 10px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>DK Clinic - OpenAI Connection Test</h1>
+    
+    <div id="status"></div>
+    
+    <button onclick="testConnection()">Test OpenAI Connection</button>
+    
+    <div id="result"></div>
+
+    <script type="module">
+        // Import OpenAI
+        import OpenAI from 'https://cdn.jsdelivr.net/npm/openai@4.20.1/+esm';
+        
+        window.testConnection = async function() {
+            const statusDiv = document.getElementById('status');
+            const resultDiv = document.getElementById('result');
+            
+            // Read API key from .env (you'll need to paste it here for testing)
+            const apiKey = prompt('Paste your VITE_OPENAI_API_KEY here:');
+            
+            if (!apiKey || apiKey === 'your_openai_api_key_here') {
+                statusDiv.innerHTML = '<div class="error">❌ No API Key provided!</div>';
+                return;
+            }
+            
+            statusDiv.innerHTML = '<div class="info">⏳ Testing connection to OpenAI...</div>';
+            
+            try {
+                const openai = new OpenAI({
+                    apiKey: apiKey,
+                    dangerouslyAllowBrowser: true
+                });
+                
+                const response = await openai.chat.completions.create({
+                    model: 'gpt-4o',
+                    messages: [
+                        { role: 'system', content: 'You are a helpful assistant.' },
+                        { role: 'user', content: 'Say "Hello from DK Clinic!" if you can hear me.' }
+                    ],
+                    max_tokens: 50
+                });
+                
+                const reply = response.choices[0]?.message?.content || 'No response';
+                
+                statusDiv.innerHTML = '<div class="success">✅ OpenAI Connected Successfully!</div>';
+                resultDiv.innerHTML = `
+                    <h3>Response from GPT-4:</h3>
+                    <pre>${reply}</pre>
+                    <p><strong>Model Used:</strong> ${response.model}</p>
+                    <p><strong>Tokens Used:</strong> ${response.usage?.total_tokens || 'N/A'}</p>
+                `;
+                
+            } catch (error) {
+                statusDiv.innerHTML = '<div class="error">❌ Connection Failed!</div>';
+                resultDiv.innerHTML = `
+                    <h3>Error Details:</h3>
+                    <pre>${error.message}</pre>
+                    <p>Common issues:</p>
+                    <ul>
+                        <li>Invalid API key</li>
+                        <li>API key doesn't have access to GPT-4</li>
+                        <li>Rate limit exceeded</li>
+                        <li>Billing issue with OpenAI account</li>
+                    </ul>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

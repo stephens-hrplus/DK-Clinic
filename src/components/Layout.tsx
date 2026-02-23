@@ -1,5 +1,6 @@
 import { ReactNode } from 'react'
 import TopNav from './TopNav'
+import ChatWidget from './ChatWidget'
 import { useRealtimeUpdates } from '../hooks/useRealtime'
 
 interface LayoutProps {
@@ -16,6 +17,7 @@ function Layout({ children }: LayoutProps) {
       <main className="min-h-screen">
         {children}
       </main>
+      <ChatWidget />
     </div>
   )
 }

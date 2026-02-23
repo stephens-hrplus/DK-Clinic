@@ -1,5 +1,5 @@
 ﻿import { useState } from 'react'
-import { useDoctors } from '../hooks/useDoctors'
+import { useDoctors, useCreateDoctor, useUpdateDoctor } from '../hooks/useDoctors'
 import {
   UserGroupIcon,
   PlusIcon,
@@ -27,17 +27,21 @@ import {
 
 const Doctors = () => {
   const { data: doctors = [], isLoading: loading, error } = useDoctors()
+  const createDoctorMutation = useCreateDoctor()
+  const updateDoctorMutation = useUpdateDoctor()
   const [searchTerm, setSearchTerm] = useState('')
   const [filterSpecialization, setFilterSpecialization] = useState('')
   const [viewMode, setViewMode] = useState('grid')
   const [showAddForm, setShowAddForm] = useState(false)
+  const [editingDoctor, setEditingDoctor] = useState(null)
+  const [isEditing, setIsEditing] = useState(false)
   const [newDoctor, setNewDoctor] = useState({
     name: '',
     email: '',
     phone: '',
     specialization: '',
     experience: 0,
-    availability: ''
+    availability: [] as string[]
   })
 
   const specializations = [
@@ -66,18 +70,48 @@ const Doctors = () => {
     status: ['Available', 'Busy', 'Off Duty'][Math.floor(Math.random() * 3)]
   }))
 
-  const handleAddDoctor = (e: React.FormEvent) => {
-    e.preventDefault()
-    console.log('Adding doctor:', newDoctor)
-    setShowAddForm(false)
+  const handleEditDoctor = (doctor: any) => {
+    setEditingDoctor(doctor)
     setNewDoctor({
-      name: '',
-      email: '',
-      phone: '',
-      specialization: '',
-      experience: 0,
-      availability: ''
+      name: doctor.name,
+      email: doctor.email,
+      phone: doctor.phone,
+      specialization: doctor.specialization,
+      experience: doctor.experience,
+      availability: doctor.availability || []
     })
+    setIsEditing(true)
+    setShowAddForm(true)
+  }
+
+  const handleAddDoctor = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    try {
+      if (isEditing && editingDoctor) {
+        await updateDoctorMutation.mutateAsync({
+          id: editingDoctor.id,
+          ...newDoctor
+        })
+      } else {
+        await createDoctorMutation.mutateAsync(newDoctor)
+      }
+      
+      setShowAddForm(false)
+      setIsEditing(false)
+      setEditingDoctor(null)
+      setNewDoctor({
+        name: '',
+        email: '',
+        phone: '',
+        specialization: '',
+        experience: 0,
+        availability: []
+      })
+    } catch (error) {
+      console.error('Error saving doctor:', error)
+      // You could add toast notifications here
+    }
   }
 
   const handleDeleteDoctor = (id: string) => {
@@ -294,7 +328,19 @@ const Doctors = () => {
               </div>
               
               <button 
-                onClick={() => setShowAddForm(true)}
+                onClick={() => {
+                  setIsEditing(false)
+                  setEditingDoctor(null)
+                  setNewDoctor({
+                    name: '',
+                    email: '',
+                    phone: '',
+                    specialization: '',
+                    experience: 0,
+                    availability: []
+                  })
+                  setShowAddForm(true)
+                }}
                 className="px-3 py-2.5 bg-healthcare-600 text-white hover:bg-healthcare-700 rounded-xl font-medium transition-all duration-200 inline-flex items-center gap-2 text-sm h-10"
               >
                 <PlusIcon className="w-4 h-4" />
@@ -313,10 +359,22 @@ const Doctors = () => {
               <div className="flex items-center justify-between">
                 <h2 className="text-3xl font-bold text-white flex items-center gap-3">
                   <UserGroupIcon className="w-8 h-8" />
-                  Add New Doctor
+                  {isEditing ? 'Edit Doctor' : 'Add New Doctor'}
                 </h2>
                 <button 
-                  onClick={() => setShowAddForm(false)}
+                  onClick={() => {
+                    setShowAddForm(false)
+                    setIsEditing(false)
+                    setEditingDoctor(null)
+                    setNewDoctor({
+                      name: '',
+                      email: '',
+                      phone: '',
+                      specialization: '',
+                      experience: 0,
+                      availability: []
+                    })
+                  }}
                   className="text-white hover:text-healthcare-200"
                 >
                   <XMarkIcon className="w-6 h-6" />
@@ -387,30 +445,70 @@ const Doctors = () => {
                 </div>
                 <div>
                   <label className="block text-warm-gray-700 font-semibold mb-2">Availability</label>
-                  <input
-                    type="text"
-                    value={newDoctor.availability}
-                    onChange={(e) => setNewDoctor({ ...newDoctor, availability: e.target.value })}
-                    className="w-full p-4 border border-warm-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-healthcare-500"
-                    placeholder="Mon-Fri 9AM-5PM"
-                    required
-                  />
+                  <div className="grid grid-cols-4 gap-3">
+                    {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => (
+                      <label key={day} className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={newDoctor.availability.includes(day)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setNewDoctor({ 
+                                ...newDoctor, 
+                                availability: [...newDoctor.availability, day] 
+                              })
+                            } else {
+                              setNewDoctor({ 
+                                ...newDoctor, 
+                                availability: newDoctor.availability.filter(d => d !== day) 
+                              })
+                            }
+                          }}
+                          className="w-4 h-4 text-healthcare-600 border-warm-gray-300 rounded focus:ring-healthcare-500"
+                        />
+                        <span className="text-sm text-warm-gray-700">{day.slice(0, 3)}</span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
               </div>
               
               <div className="flex gap-4 pt-6 border-t border-warm-gray-100">
                 <button 
                   type="button" 
-                  onClick={() => setShowAddForm(false)}
+                  onClick={() => {
+                    setShowAddForm(false)
+                    setIsEditing(false)
+                    setEditingDoctor(null)
+                    setNewDoctor({
+                      name: '',
+                      email: '',
+                      phone: '',
+                      specialization: '',
+                      experience: 0,
+                      availability: []
+                    })
+                  }}
                   className="flex-1 px-6 py-4 border-2 border-warm-gray-200 text-warm-gray-600 rounded-2xl hover:bg-warm-gray-50 transition-all duration-200 font-semibold"
                 >
                   Cancel
                 </button>
                 <button 
                   type="submit" 
-                  className="flex-1 px-6 py-4 bg-healthcare-600 text-white rounded-2xl hover:bg-healthcare-700 transition-all duration-200 font-semibold shadow-lg"
+                  disabled={createDoctorMutation.isPending || updateDoctorMutation.isPending}
+                  className="flex-1 px-6 py-4 bg-healthcare-600 text-white rounded-2xl hover:bg-healthcare-700 transition-all duration-200 font-semibold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Add Doctor
+                  {createDoctorMutation.isPending || updateDoctorMutation.isPending ? (
+                    <span className="inline-flex items-center gap-2">
+                      <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      {isEditing ? 'Updating...' : 'Adding...'}
+                    </span>
+                  ) : (
+                    isEditing ? 'Update Doctor' : 'Add Doctor'
+                  )}
                 </button>
               </div>
             </form>
@@ -468,6 +566,21 @@ const Doctors = () => {
                         </div>
                       </div>
                     </div>
+                    <div className="bg-gradient-to-r from-medical-purple-50 to-medical-purple-100/50 rounded-lg p-3 group-hover:from-medical-purple-100 group-hover:to-medical-purple-200/50 transition-colors duration-300">
+                      <div className="space-y-2">
+                        <span className="text-sm font-medium text-medical-purple-700">Available Days:</span>
+                        <div className="flex flex-wrap gap-1">
+                          {(doctor.availability || []).map((day) => (
+                            <span key={day} className="px-2 py-1 bg-medical-purple-200 text-medical-purple-800 text-xs font-medium rounded-lg">
+                              {day.slice(0, 3)}
+                            </span>
+                          ))}
+                          {(!doctor.availability || doctor.availability.length === 0) && (
+                            <span className="text-xs text-warm-gray-500 italic">No schedule set</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Status Badge */}
@@ -482,7 +595,10 @@ const Doctors = () => {
 
                   {/* Action Buttons */}
                   <div className="flex gap-2">
-                    <button className="flex-1 bg-healthcare-600 text-white py-2.5 px-3 rounded-lg font-medium hover:bg-healthcare-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 inline-flex items-center justify-center gap-2 text-sm">
+                    <button
+                      onClick={() => handleEditDoctor(doctor)}
+                      className="flex-1 bg-healthcare-600 text-white py-2.5 px-3 rounded-lg font-medium hover:bg-healthcare-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 inline-flex items-center justify-center gap-2 text-sm"
+                    >
                       <PencilIcon className="w-4 h-4" />
                       <span>Edit</span>
                     </button>
@@ -545,6 +661,19 @@ const Doctors = () => {
                             <StarIcon className="w-3.5 h-3.5 text-yellow-500 fill-current" />
                             <span className="font-medium">{doctor.rating}</span>
                           </div>
+                          <div className="flex items-center gap-1">
+                            <span className="text-medical-purple-600 font-medium">Available:</span>
+                            <div className="flex gap-1">
+                              {(doctor.availability || []).slice(0, 3).map((day) => (
+                                <span key={day} className="px-1 py-0.5 bg-medical-purple-100 text-medical-purple-700 text-xs rounded">
+                                  {day.slice(0, 3)}
+                                </span>
+                              ))}
+                              {(doctor.availability || []).length > 3 && (
+                                <span className="text-medical-purple-600">+{(doctor.availability || []).length - 3}</span>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -552,7 +681,10 @@ const Doctors = () => {
                       <button className="p-1.5 text-healthcare-600 hover:bg-healthcare-50 rounded-lg transition-all duration-200">
                         <EyeIcon className="w-3.5 h-3.5" />
                       </button>
-                      <button className="p-1.5 text-warm-gray-600 hover:bg-warm-gray-100 rounded-lg transition-all duration-200">
+                      <button
+                        onClick={() => handleEditDoctor(doctor)}
+                        className="p-1.5 text-warm-gray-600 hover:bg-warm-gray-100 rounded-lg transition-all duration-200"
+                      >
                         <PencilIcon className="w-3.5 h-3.5" />
                       </button>
                       <button 

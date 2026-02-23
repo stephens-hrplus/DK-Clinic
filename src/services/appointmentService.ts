@@ -27,12 +27,13 @@ const mockAppointments: AppointmentWithDetails[] = [
     id: '1',
     patient_id: '1',
     doctor_id: '1',
-    date: '2024-02-15',
-    time: '09:00',
+    appointment_date: '2024-02-15',
+    appointment_time: '09:00',
     reason: 'Regular checkup',
     type: 'Consultation',
     priority: 'Medium',
-    status: 'Confirmed',
+    status: 'confirmed',
+    notes: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     patient: {
@@ -52,12 +53,13 @@ const mockAppointments: AppointmentWithDetails[] = [
     id: '2',
     patient_id: '2',
     doctor_id: '2',
-    date: '2024-02-15',
-    time: '10:30',
+    appointment_date: '2024-02-15',
+    appointment_time: '10:30',
     reason: 'Pediatric consultation',
     type: 'Consultation',
     priority: 'High',
-    status: 'Pending',
+    status: 'scheduled',
+    notes: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     patient: {
@@ -96,8 +98,8 @@ export const appointmentService = {
           patient:patients(id, name, email, phone),
           doctor:doctors(id, name, specialization, email)
         `)
-        .order('date', { ascending: false })
-        .order('time', { ascending: true })
+        .order('appointment_date', { ascending: false })
+        .order('appointment_time', { ascending: true })
       
       if (error) {
         console.error('Error fetching appointments:', error)
