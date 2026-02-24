@@ -6,6 +6,7 @@ const navigation = [
   { name: 'Doctors', href: '/doctors', icon: '👨‍⚕️' },
   { name: 'Appointments', href: '/appointments', icon: '📅' },
   { name: 'Book Appointment', href: '/book-appointment', icon: '➕' },
+  { name: 'Reports', href: '/reports', icon: '📊' },
 ]
 
 function Sidebar() {

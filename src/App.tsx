@@ -5,6 +5,7 @@ import Patients from './pages/Patients'
 import Doctors from './pages/Doctors'
 import Appointments from './pages/Appointments'
 import BookAppointment from './pages/BookAppointment'
+import Reports from './pages/Reports'
 import { ErrorBoundary } from './components/ErrorBoundary'
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
               <Route path="/doctors" element={<Doctors />} />
               <Route path="/appointments" element={<Appointments />} />
               <Route path="/book-appointment" element={<BookAppointment />} />
+              <Route path="/reports" element={<Reports />} />
             </Routes>
           </Layout>
         </div>
